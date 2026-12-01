@@ -214,7 +214,7 @@
     <div class="stats mt">
       <div class="stat"><div class="l">예상 순이익</div><div class="v pos" id="m-profit">0원</div></div>
       <div class="stat"><div class="l">마진율</div><div class="v accent" id="m-rate">0%</div></div>
-      <div class="stat"><div class="l">수수료 (3.3%)</div><div class="v" id="m-fee">0원</div></div>
+      <div class="stat"><div class="l">수수료</div><div class="v" id="m-fee">0원</div></div>
       <div class="stat"><div class="l">기준</div><div class="v" style="font-size:13px;font-weight:600;color:var(--muted)">판매가 × 3.3%</div></div>
     </div>
   </section>
@@ -296,7 +296,7 @@
       <div class="stat"><div class="l">총매출</div><div class="v" id="st-sales">0원</div></div>
       <div class="stat"><div class="l">총순이익</div><div class="v pos" id="st-profit">0원</div></div>
       <div class="stat"><div class="l">총원가</div><div class="v" id="st-cost">0원</div></div>
-      <div class="stat"><div class="l">총비용(배송+기타+수수료3.3%)</div><div class="v" id="st-exp">0원</div></div>
+      <div class="stat"><div class="l">총비용(배송+기타)</div><div class="v" id="st-exp">0원</div></div>
       <div class="stat"><div class="l">판매건수</div><div class="v" id="st-count">0건</div></div>
       <div class="stat"><div class="l">평균 마진율</div><div class="v accent" id="st-rate">0%</div></div>
       <div class="stat"><div class="l">기타수입</div><div class="v pos" id="st-in">0원</div></div>
@@ -354,7 +354,7 @@
     <label class="f" id="se-shipmemo-wrap" style="display:none">발송 메모<input type="text" id="se-shipmemo" placeholder="기타 발송방법 메모"></label>
     <label class="f">당근 아이디<input type="text" id="se-karrot" placeholder="구매자 당근 닉네임/아이디"></label>
   </div>
-  <div class="hint mt">순이익 <b id="se-preview">0원</b> (수수료 3.3% 반영)</div>
+  <div class="hint mt">순이익 <b id="se-preview">0원</b></div>
   <div class="row mt" style="justify-content:space-between">
     <button class="link danger" id="se-del">삭제</button>
     <span><button class="ghost sm" id="se-cancel">취소</button> <button class="btn sm" id="se-save" style="width:auto">저장</button></span>
@@ -369,7 +369,7 @@ const $ = id => document.getElementById(id);
 const won = n => (Math.round(n||0)).toLocaleString('ko-KR') + '원';
 const num = v => { const n = parseFloat(('' + (v??'')).replace(/[^0-9.-]/g,'')); return isNaN(n)?0:n; };
 const uid = () => Math.random().toString(36).slice(2);
-const FEE_RATE = 0.033; // 판매가 대비 수수료 3.3%
+const FEE_RATE = 0; // 수수료 없음 (당근 중고거래 직거래·당근페이 모두 미부과)
 const feeOf = (sell) => Math.round(num(sell)*FEE_RATE);
 function prodProfit(p){ const sell=num(p.sell); const fee=feeOf(sell); return { fee, profit: sell-num(p.buy)-num(p.ship)-fee }; }
 const today = () => { const d=new Date(),o=d.getTimezoneOffset(); return new Date(d-o*6e4).toISOString().slice(0,10); };
@@ -536,7 +536,7 @@ function renderProducts(){
           <label class="f">판매가<input type="number" inputmode="numeric" data-f="sell" data-id="${p.id}" value="${num(p.sell)||''}" placeholder="0"></label>
         </div>
         <div class="row" style="justify-content:space-between">
-          <span class="hint" data-calc="${p.id}">예상순이익 <b class="${profit>=0?'pos':'neg'}">${won(profit)}</b> · 마진율 <b>${rate.toFixed(1)}%</b><br>수수료(3.3%) ${won(fee)} 차감</span>
+          <span class="hint" data-calc="${p.id}">예상순이익 <b class="${profit>=0?'pos':'neg'}">${won(profit)}</b> · 마진율 <b>${rate.toFixed(1)}%</b>${fee>0?('<br>수수료 '+won(fee)+' 차감'):''}</span>
           <select data-f="status" data-id="${p.id}" style="width:auto;padding:7px 10px;font-size:13px">
             ${['준비중','판매중','판매완료','보류'].map(st=>`<option ${st===p.status?'selected':''}>${st}</option>`).join('')}
           </select>
@@ -565,7 +565,7 @@ function renderProducts(){
 
   const updateCalc=(p)=>{ const el=box.querySelector(`[data-calc="${p.id}"]`); if(!el)return;
     const {fee,profit}=prodProfit(p); const rate=num(p.sell)?profit/num(p.sell)*100:0;
-    el.innerHTML=`예상순이익 <b class="${profit>=0?'pos':'neg'}">${won(profit)}</b> · 마진율 <b>${rate.toFixed(1)}%</b><br>수수료(3.3%) ${won(fee)} 차감`; };
+    el.innerHTML=`예상순이익 <b class="${profit>=0?'pos':'neg'}">${won(profit)}</b> · 마진율 <b>${rate.toFixed(1)}%</b>${fee>0?('<br>수수료 '+won(fee)+' 차감'):''}`; };
   box.querySelectorAll('input[data-f]').forEach(el=>{ el.oninput=()=>{ const p=products.find(x=>x.id===el.dataset.id); if(!p)return; p[el.dataset.f]=el.value; saveProducts(); updateCalc(p); }; });
   box.querySelectorAll('select[data-f]').forEach(el=>{ el.onchange=()=>{ const p=products.find(x=>x.id===el.dataset.id); if(!p)return; p[el.dataset.f]=el.value; saveProducts(); }; });
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>askDel('이 상품을 삭제할까요?',()=>{ products=products.filter(x=>x.id!==b.dataset.del); saveProducts(); renderProducts(); }));
@@ -1313,7 +1313,7 @@ const SHEET_DEFAULT={url:'https://script.google.com/macros/s/AKfycbyM7dvczp9xNFF
 function sheetCfg(){ try{ const c=JSON.parse(localStorage.getItem('sheet_cfg')); if(c&&c.url) return c; }catch(e){} return SHEET_DEFAULT; }
 function buildSheetPayload(){
   const done=sales.filter(r=>r.status!=='환불'&&r.status!=='취소');
-  const salesHeader=['날짜','상품명','판매가','원가','배송비','기타','수수료(3.3%)','순이익','상태','결제','출고예정일','발송방법','발송메모','당근아이디','입금일','입금액'];
+  const salesHeader=['날짜','상품명','판매가','원가','배송비','기타','수수료','순이익','상태','결제','출고예정일','발송방법','발송메모','당근아이디','입금일','입금액'];
   const salesRows=sales.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>[
     r.date||'', r.name||'', num(r.price), num(r.cost), num(r.ship), num(r.etc), feeOf(r.price), salesMargin(r),
     r.status||'', r.pay||'', r.shipDate||'', r.shipMethod||'', r.shipMemo||'', r.karrotId||'', r.depDate||'', num(r.depAmt) ]);
@@ -1401,7 +1401,7 @@ $('p-search').oninput=()=>{ pSearch=$('p-search').value; renderProducts(); };
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 
 // 새 버전 자동 감지 → 새로고침 (옛 코드가 남아있는 문제 방지)
-const APP_VER='2026-11-27-1';
+const APP_VER='2026-12-01-1';
 async function checkVer(){
   try{ const r=await fetch('./ver.json?t='+Date.now(),{cache:'no-store'}); const j=await r.json();
     if(j && j.v && j.v!==APP_VER && !sessionStorage.getItem('vr_'+j.v)){
